@@ -177,13 +177,12 @@ class Interpreter {
         }));
 
         // Array
-        env->declare("Array", Value::makeFunc([](std::vector<Value> a, EnvPtr){
-            if(a.size()==1 && a[0].isNumber()){
-                int n = (int)a[0].toNumber();
-                return Value::makeArr(std::vector<Value>(n));
-            }
-            return Value::makeArr(a);
-        }));
+        auto arrayObj = std::make_shared<std::map<std::string,Value>>();
+        (*arrayObj)["isArray"] = Value::makeFunc([](std::vector<Value> a, EnvPtr){
+            return Value::makeBool(!a.empty() && a[0].isArray());
+        });
+        Value arrayVal; arrayVal.type=ValueType::Object; arrayVal.obj=arrayObj;
+        env->declare("Array", arrayVal);
 
         // Object
         env->declare("Object", Value::makeFunc([this](std::vector<Value> a, EnvPtr env){
@@ -1026,7 +1025,7 @@ class Interpreter {
             return Value::makeBool(true);
         }
 
-        if(op=="++" && node->op=="++pre"){
+        if(op=="++pre"){
             Value v = eval(node->children[0],env);
             Value newV = Value::makeNum(v.toNumber()+1);
             setLValue(node->children[0], newV, env);
